@@ -59,11 +59,11 @@ time{display:block;font-size:13px;color:#d1bbdb;margin:20px 0}
 <svg id="pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M2 15L20 51 38 15 20 1Z" fill="#ffd78c" stroke="#fff4c9" stroke-width="2"/><path d="M11 16L20 33 29 16 20 8Z" fill="#9e324c"/></svg>
 </section>
 <button id="spin">✦　룰렛 돌리기　✦</button>
-<aside>매장 이용 고객 · 이 브라우저에서 하루 한 번</aside>
+<aside>매장 이용 고객 · 하루 한 번 참여<br>첫 판이 꽝이면 한 번 더! 매회 확률은 같아요.</aside>
 <ul>
-<li style="--dot:#ffce78">무료 타로 30분 상담<b>10%</b></li>
-<li style="--dot:#d8affd">카드 1장으로 보는 단답형 상담<b>20%</b></li>
-<li style="--dot:#79609f">꽝<b>70%</b></li>
+<li style="--dot:#ffce78">무료 타로 30분 상담<b>20%</b></li>
+<li style="--dot:#d8affd">카드 1장으로 보는 단답형 상담<b>30%</b></li>
+<li style="--dot:#79609f">꽝<b>50%</b></li>
 </ul>
 </main>
 <dialog id="result" aria-labelledby="title">
@@ -74,7 +74,7 @@ time{display:block;font-size:13px;color:#d1bbdb;margin:20px 0}
 <script>
 const $=s=>document.querySelector(s);
 for(let i=0;i<145;i++)$('#sky').insertAdjacentHTML('beforeend','<i style="left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;font-size:'+(i%7?5:14)+'px;animation-delay:-'+Math.random()*3+'s">✦</i>');
-const slots=[0,1,0,0,2,0,0,1,0,0];
+const slots=[0,1,0,2,0,1,0,1,0,2];
 const icons=['<path d="M6-12A13 13 0 1 0 12 6A12 12 0 0 1 6-12"/><use href="#star" transform="translate(8 -6) scale(.4)"/>','<rect x="-11" y="-16" width="22" height="32" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><use href="#star" transform="scale(.7)"/>','<circle r="9"/>'+Array.from({length:12},(_,i)=>'<path transform="rotate('+i*30+')" d="M-1.6-11L0-19 1.6-11Z"/>').join('')];
 slots.forEach((v,i)=>{
  const ink=v?'#341f46':'#ffe2ac';
@@ -88,35 +88,45 @@ slots.forEach((v,i)=>{
 const key='dennis-tarot-v1',btn=$('#spin'),wheel=$('#wheel');
 const day=t=>new Date(t+32400000).toISOString().slice(0,10);
 function read(){
- try{const r=JSON.parse(localStorage.getItem(key));if(r&&day(r.t)===day(Date.now())&&Number.isInteger(r.i)&&slots[r.i]!=null)return r}catch{}
+ try{const r=JSON.parse(localStorage.getItem(key));if(r&&day(r.t)===day(Date.now())&&Number.isInteger(r.i)&&slots[r.i]!=null){if(!r.turn){r.i=slots.indexOf([0,1,0,0,2,0,0,1,0,0][r.i]);r.turn=1}return r}}catch{}
 }
-function draw(){
+const retry=r=>r.turn===1&&slots[r.i]===0;
+function draw(turn){
  const a=new Uint8Array(1);
  do{crypto.getRandomValues(a)}while(a[0]>=250);
- return {i:a[0]%10,t:Date.now()};
+ return {turn,i:a[0]%10,t:Date.now()};
 }
 function show(r){
  const v=slots[r.i];
  $('#title').textContent=['이번엔 꽝이에요','단답형 타로 상담 당첨!','무료 타로 30분 상담 당첨!'][v];
- $('#detail').innerHTML=['찾아주셔서 고맙습니다.<br>오늘 커피도 맛있게 즐겨주세요.','카드 한 장으로 질문 하나에 답해드려요.<br>이 화면을 직원에게 보여주세요.','30분간 무료로 타로 상담을 받으실 수 있어요.<br>이 화면을 직원에게 보여주세요.'][v];
+ $('#detail').innerHTML=[''+(retry(r)?'한 번 더 돌릴 수 있어요!<br><br>':'')+'매장에서도 타로 상담을 신청하실 수 있으니 참고해 주세요.','카드 한 장으로 질문 하나에 답해드려요.<br>이 화면을 직원에게 보여주세요.','30분간 무료로 타로 상담을 받으실 수 있어요.<br>이 화면을 직원에게 보여주세요.'][v];
  $('time').textContent=new Date(r.t+32400000).toISOString().slice(0,16).replace('T',' ')+' · 카페 데니스';
+ const action=$('dialog button');
+ action.textContent=retry(r)?'한 번 더 돌리기':'확인';
+ action.onclick=retry(r)?e=>{e.preventDefault();$('#result').close();play(r)}:null;
  $('#result').showModal();
 }
 function land(r,animate){
- const end='rotate('+(2520-r.i*36)+'deg)';
+ const start=wheel.style.transform||'rotate(0deg)';
+ const end='rotate('+(2520*r.turn-r.i*36)+'deg)';
  wheel.style.transform=end;
- const finish=()=>{btn.disabled=false;btn.textContent='오늘의 결과 보기';btn.onclick=()=>day(r.t)===day(Date.now())?show(r):location.reload();if(animate)show(r)};
+ const finish=()=>{btn.disabled=false;btn.textContent=retry(r)?'한 번 더 돌리기':'오늘의 결과 보기';btn.onclick=()=>play(r);if(animate)show(r)};
  if(!animate||!wheel.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
  btn.disabled=true;btn.textContent='룰렛이 돌아가고 있어요…';
- const spin=wheel.animate([{transform:'rotate(0deg)'},{transform:end}],{duration:4600,easing:'cubic-bezier(.12,.54,.13,1)'});
+ const spin=wheel.animate([{transform:start},{transform:end}],{duration:4600,easing:'cubic-bezier(.12,.54,.13,1)'});
  spin.onfinish=spin.oncancel=finish;
 }
-const saved=read();
-if(saved)land(saved,false);
-else btn.onclick=()=>{
- const r=read()||draw();
+function play(previous){
+ if(btn.disabled)return;
+ const current=read();
+ if(previous&&!current)return location.reload();
+ if(current&&(!previous||current.t!==previous.t||!retry(current))){land(current,false);show(current);return}
+ const r=draw(current?2:1);
  try{localStorage.setItem(key,JSON.stringify(r))}catch{$('aside').textContent='결과 저장을 위해 브라우저의 사이트 데이터 저장을 허용해주세요.';return}
  land(r,true);
 };
+const saved=read();
+if(saved)land(saved,false);
+else btn.onclick=()=>play(null);
 </script>
 </html>
