@@ -22,9 +22,16 @@ svg{display:block;width:100%;overflow:visible}
 button{border:none;background:linear-gradient(110deg,#ffe8b6,#efb96f);color:#291735;padding:16px;border-radius:40px;font:bold 18px system-ui;width:94%;cursor:pointer;box-shadow:0 4px 0 #a86b43}
 button:active{transform:translateY(2px)}
 aside{font-size:13px;color:#cfc0df;margin:16px 0 18px}
-ul{list-style:none;border-top:1px solid #ffdf9d4a;padding:12px 0 0;margin:0 4%}
-li{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
-li:before{content:'';background:var(--dot);width:10px;height:10px;border-radius:50%}
+article{margin:26px 4% 0;text-align:left;word-break:keep-all}
+article h2{font-size:21px;text-align:center;margin:0 0 16px}
+article h3{font-size:17px;color:#ffce78;margin:0 0 7px}
+article h3 span{font:20px Georgia;margin-right:8px}
+article p{font-size:14px}
+article div{border-top:1px solid #ffdf9d4a;padding:18px 0}
+article div+div h3{color:#dbb9fd}
+article blockquote{margin:11px 0 0;padding:0 0 0 12px;border-left:2px solid #b496d5;color:#fff5da;line-height:1.6;font-size:14px}
+article footer{font-size:14px;line-height:1.7;color:#ffdfaa;text-align:center;border:1px solid #ffdf9d4a;border-radius:12px;padding:12px}
+#detail strong{display:block;color:#ffdfaa;font-size:14px;margin-top:14px}
 dialog{color:inherit;background:#291d42;border:1px solid #ebc384;border-radius:20px;width:min(90vw,350px);padding:32px 18px;box-shadow:inset 0 0 0 5px #291d42,inset 0 0 0 6px #927047}
 dialog::backdrop{background:#0c061dcc}
 dialog[open]{animation:pop .38s ease-out}
@@ -59,11 +66,20 @@ time{display:block;font-size:13px;color:#d1bbdb;margin:20px 0}
 </section>
 <button id="spin">✦　룰렛 돌리기　✦</button>
 <aside>매장 이용 고객 · 하루 한 번 참여<br>첫 판이 꽝이면 한 번 더!</aside>
-<ul>
-<li style="--dot:#ffce78">무료 타로 30분 상담</li>
-<li style="--dot:#d8affd">카드 1장으로 보는 단답형 상담</li>
-<li style="--dot:#79609f">꽝</li>
-</ul>
+<article aria-labelledby="prizes">
+<h2 id="prizes">타로 상담 상품 안내</h2>
+<div>
+<h3><span aria-hidden="true">☀</span>무료 타로 30분 상담</h3>
+<p>연애, 일, 인간관계처럼 고민이 깊은 주제를 편하게 들려주세요. 30분 동안 타로 카드를 보며 지금 상황을 짚어 보고, 어떤 선택을 할 수 있을지 함께 이야기해요.</p>
+<blockquote>“이직을 고민 중이에요. 지금 회사에 남을 때와 옮길 때, 각각 어떤 점을 생각해 봐야 할까요?”</blockquote>
+</div>
+<div>
+<h3><span aria-hidden="true">✧</span>카드 1장 단답형 타로 상담</h3>
+<p>지금 가장 궁금한 질문 하나를 정해 주세요. 타로 카드 한 장을 뽑아 카드의 의미와 질문에 대한 답을 짧게 전해드려요.</p>
+<blockquote>“오늘 제가 먼저 연락해 봐도 좋을까요?”</blockquote>
+</div>
+<footer>당첨되면 카운터에서 결과 화면을 보여주세요.<br>직원이 상담 방법을 안내해 드려요.</footer>
+</article>
 </main>
 <dialog id="result" aria-labelledby="title">
 <small>✦　CAFE DENNIS　✦</small>
@@ -98,7 +114,7 @@ function draw(turn){
 function show(r){
  const v=slots[r.i];
  $('#title').textContent=['이번엔 꽝이에요','단답형 타로 상담 당첨!','무료 타로 30분 상담 당첨!'][v];
- $('#detail').innerHTML=[''+(retry(r)?'한 번 더 돌릴 수 있어요!<br><br>':'')+'매장에서도 타로 상담을 신청하실 수 있으니 참고해 주세요.','카드 한 장으로 질문 하나에 답해드려요.<br>이 화면을 직원에게 보여주세요.','30분간 무료로 타로 상담을 받으실 수 있어요.<br>이 화면을 직원에게 보여주세요.'][v];
+ $('#detail').innerHTML=[''+(retry(r)?'한 번 더 돌릴 수 있어요!<br><br>':'')+'매장에서도 타로 상담을 신청하실 수 있으니 참고해 주세요.','궁금한 질문 하나를 생각해 주세요. 타로 카드 한 장으로 질문에 대한 답을 짧게 전해드려요.<strong>카운터에서 이 화면을 보여주세요.</strong>','연애, 일, 인간관계 등 이야기하고 싶은 고민을 골라 주세요. 30분 동안 타로 카드를 보며 지금 상황과 앞으로의 선택을 함께 살펴봐요.<strong>카운터에서 이 화면을 보여주세요.</strong>'][v];
  $('time').textContent=new Date(r.t+32400000).toISOString().slice(0,16).replace('T',' ')+' · 카페 데니스';
  const action=$('dialog button');
  action.textContent=retry(r)?'한 번 더 돌리기':'확인';
