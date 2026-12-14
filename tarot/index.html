@@ -76,7 +76,13 @@ dialog::backdrop{backdrop-filter:blur(5px)}
 dialog[open] .otter{animation:reveal .55s ease-out}
 @keyframes reveal{from{transform:rotateY(90deg)}to{transform:rotateY(0deg)}}
 }
-#round{color:#ffda87;font-weight:700;font-size:15px;margin:0 0 12px}
+#round{color:#ffda87;font-size:17px;font-weight:700;margin:0 0 14px}
+.counter{display:inline-flex;align-items:center;gap:10px;justify-content:center;padding:6px 18px;border:1px solid #edb04f;border-radius:12px;background:#03222df2;color:#fff0d6;font-size:17px;font-weight:700;letter-spacing:0;line-height:1.15}
+.counter b{color:#ffca59;font-size:32px;font-variant-numeric:tabular-nums;vertical-align:-2px;margin-right:2px}
+.counter em{display:flex;gap:5px;margin-left:3px}
+.counter span{width:10px;height:10px;background:#ffc655;transform:rotate(45deg);border:1px solid #ffe1a1}
+.counter .off{background:transparent;border-color:#68858b}
+#badge .counter{padding:5px 12px}
 aside{word-break:keep-all}
 </style>
 <div id="sky" aria-hidden="true"></div>
@@ -107,9 +113,9 @@ aside{word-break:keep-all}
 </g></svg>
 <svg id="pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M2 15L20 51 38 15 20 1Z" fill="#ffc254" stroke="#fff4c9" stroke-width="2"/><path d="M11 16L20 33 29 16 20 8Z" fill="#aa4d24"/></svg>
 </section>
-<div id="round" role="status">첫 번째 도전 · 남은 기회 3회</div>
+<div id="round" role="status"></div>
 <button id="spin" aria-live="polite">✦　룰렛 돌리기　✦</button>
-<aside>매장 이용 고객 · 하루 최대 3회 · 당첨 시 종료<br>두 번 연속 꽝이면 세 번째는 반드시 당첨돼요.</aside>
+<aside>매장 이용 고객 · 하루 최대 3회 · 당첨 시 종료</aside>
 <article aria-labelledby="prizes">
 <h2 id="prizes">타로 상담 상품 안내</h2>
 <div>
@@ -162,18 +168,21 @@ function read(){
 }
 const retry=r=>r.turn<3&&slots[r.i]===0;
 const winners=slots.map((v,i)=>i).filter(i=>slots[i]!==0);
-const again=r=>r.turn===2?'세 번째 돌리기 · 당첨 확정':'두 번째 돌리기';
+const again=r=>r.turn===2?'세 번째 돌리기':'두 번째 돌리기';
 function draw(turn){
  const a=new Uint8Array(1);
  do{crypto.getRandomValues(a)}while(a[0]>=250);
  const i=turn===3?winners[a[0]%winners.length]:a[0]%10;
  return {turn,i,t:Date.now()};
 }
+function counter(n){
+ return '<div class="counter">남은 횟수 <div><b>'+n+'</b>회</div><em aria-hidden="true">'+[1,2,3].map(i=>'<span class="'+(i>n?'off':'')+'"></span>').join('')+'</em></div>';
+}
 function show(r){
  const v=slots[r.i];
- $('#badge').textContent= v?'✦  당첨을 축하해요  ✦':r.turn===1?'첫 번째 결과 · 남은 기회 2회':'두 번째 결과 · 남은 기회 1회';
+ $('#badge').innerHTML=v?'✦  당첨을 축하해요  ✦':counter(3-r.turn);
  $('#title').textContent=['이번엔 꽝이에요','카드 1장 단답형 타로 상담','무료 타로 30분 상담'][v];
- $('#detail').innerHTML=[(r.turn===1?'두 번 더 도전할 수 있어요.<br><br>':'다음은 마지막 기회예요. 두 가지 타로 상담 중 하나에 꼭 당첨돼요!<br><br>')+'타로 상담을 원하시면 매장 카운터에서 따로 신청하실 수 있어요.','궁금한 질문 하나를 생각해 주세요. 타로 카드 한 장으로 질문에 대한 답을 짧게 전해드려요.<strong>카운터에서 이 화면을 보여주세요.</strong>','연애, 일, 인간관계 등 이야기하고 싶은 고민을 골라 주세요. 30분 동안 타로 카드를 보며 지금 상황과 앞으로의 선택을 함께 살펴봐요.<strong>카운터에서 이 화면을 보여주세요.</strong>'][v];
+ $('#detail').innerHTML=[(r.turn===1?'두 번 더 도전할 수 있어요.<br><br>':'마지막 한 번 더 도전해 보세요!<br><br>')+'타로 상담을 원하시면 매장 카운터에서 따로 신청하실 수 있어요.','궁금한 질문 하나를 생각해 주세요. 타로 카드 한 장으로 질문에 대한 답을 짧게 전해드려요.<strong>카운터에서 이 화면을 보여주세요.</strong>','연애, 일, 인간관계 등 이야기하고 싶은 고민을 골라 주세요. 30분 동안 타로 카드를 보며 지금 상황과 앞으로의 선택을 함께 살펴봐요.<strong>카운터에서 이 화면을 보여주세요.</strong>'][v];
  $('time').textContent=new Date(r.t+32400000).toISOString().slice(0,16).replace('T',' ')+' · 카페 데니스';
  const action=$('dialog button');
  action.textContent=retry(r)?again(r):'확인';
@@ -185,7 +194,7 @@ function land(r,animate){
  const end='rotate('+(2520*r.turn-r.i*36)+'deg)';
  wheel.style.transform=end;
  const finish=()=>{
-  $('#round').textContent=retry(r)?(r.turn===1?'두 번째 도전 · 남은 기회 2회':'마지막 도전 · 남은 기회 1회'):r.turn+'회 만에 당첨 · 오늘 참여 완료';
+  $('#round').innerHTML=retry(r)?counter(3-r.turn):r.turn+'회 만에 당첨 · 오늘 참여 완료';
   btn.disabled=false;btn.textContent=retry(r)?again(r):'오늘의 결과 보기';btn.onclick=()=>play(r);if(animate)show(r)};
  if(!animate||!wheel.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
  $('#round').textContent=r.turn+'번째 도전 중';
@@ -221,6 +230,6 @@ function play(previous){
 };
 const saved=read();
 if(saved)land(saved,false);
-else btn.onclick=()=>play(null);
+else {$('#round').innerHTML=counter(3);btn.onclick=()=>play(null);}
 </script>
 </html>
