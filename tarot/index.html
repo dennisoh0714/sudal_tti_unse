@@ -167,12 +167,16 @@ function read(){
  try{const r=JSON.parse(localStorage.getItem(key));if(r&&day(r.t)===day(Date.now())&&Number.isInteger(r.i)&&slots[r.i]!=null){if(!r.turn){r.i=slots.indexOf([0,1,0,0,2,0,0,1,0,0][r.i]);r.turn=1}return r}}catch{}
 }
 const retry=r=>r.turn<3&&slots[r.i]===0;
-const winners=slots.map((v,i)=>i).filter(i=>slots[i]!==0);
+const byPrize=[0,1,2].map(prize=>slots.flatMap((v,i)=>v===prize?[i]:[]));
 const again=r=>r.turn===2?'세 번째 돌리기':'두 번째 돌리기';
 function draw(turn){
  const a=new Uint8Array(1);
- do{crypto.getRandomValues(a)}while(a[0]>=250);
- const i=turn===3?winners[a[0]%winners.length]:a[0]%10;
+ // 200 equally likely tickets. Each winning pool has a 9:1 prize split.
+ do{crypto.getRandomValues(a)}while(a[0]>=200);
+ const ticket=a[0];
+ const prize=turn<3 && ticket>=100 ? 0 : ticket%100<10 ? 2 : 1;
+ const pool=byPrize[prize];
+ const i=pool[(ticket%100)%pool.length];
  return {turn,i,t:Date.now()};
 }
 function counter(n){
